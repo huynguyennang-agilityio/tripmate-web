@@ -77,6 +77,16 @@ level = "High"
 reason = "Line endings the checks compare"
 
 [[rule]]
+glob = "playwright.config.ts"
+level = "High"
+reason = "How the end-to-end smoke set runs and what it serves"
+
+[[rule]]
+glob = "compose.yaml"
+level = "High"
+reason = "The stack the smoke set runs against, and the pinned backend release"
+
+[[rule]]
 glob = "src/mocks/**"
 level = "High"
 reason = "Mock mode: the handlers and the setup file decide what every screen test and the dev server answer"

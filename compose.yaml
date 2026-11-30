@@ -1,0 +1,102 @@
+# The local stack of the Web client (EPIC-11 spec, section 2.8): the backend's
+# API, worker, and scheduler from the image of the backend release this client
+# pins, with PostgreSQL, Redis, and seed data. `docker compose up --wait`, then
+# `npm run dev` (or the smoke set, `npm run test:e2e`) against
+# http://localhost:8000. The CI job `e2e-smoke` runs the same file.
+#
+# The pinned backend release is the image tag below (`v<major>.<minor>.<patch>`,
+# the release its pinned contract came from); moving it is a normal pull
+# request. The image is public in GitHub Container Registry.
+# Mirrors the backend's own compose.yaml, which builds the image from source.
+#
+# Local only: PostgreSQL accepts connections without a password, so no secret
+# is needed here, and every port is bound to 127.0.0.1. POSTGRES_HOST_PORT
+# moves PostgreSQL's host port when 5432 is taken.
+name: tripmate-web-stack
+
+x-backend: &backend
+  image: ghcr.io/huynguyennang-agilityio/tripmate-backend:v0.1.0
+  environment: &backend-environment
+    DATABASE_URL: postgresql+asyncpg://tripmate@postgres:5432/tripmate
+    REDIS_URL: redis://redis:6379/0
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: tripmate
+      POSTGRES_DB: tripmate
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tripmate", "-d", "tripmate"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  redis:
+    image: redis:7
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  migrate:
+    <<: *backend
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  seed:
+    <<: *backend
+    command: ["python", "-m", "app.seed"]
+    restart: "no"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      <<: *backend-environment
+      PORT: "8000"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      # The image has no curl: Python asks the health check itself.
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v1/health', timeout=2)"
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    # The worker waits up to 20 s for running jobs when it stops.
+    stop_grace_period: 40s
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  scheduler:
+    <<: *backend
+    command: ["python", "-m", "app.scheduler"]
+    depends_on:
+      seed:
+        condition: service_completed_successfully

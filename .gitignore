@@ -29,3 +29,7 @@ Thumbs.db
 
 # MSW service worker, copied by next.config.ts for the dev server in mock mode
 public/mockServiceWorker.js
+
+# Playwright (the smoke set, WF3)
+playwright-report/
+test-results/
