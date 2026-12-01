@@ -124,16 +124,8 @@ Versions are exact in `package.json` and locked in
 | | Testing Library | `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2 | |
 | | jsdom | 31.0.1 | The test DOM |
 | Types | `@types/node`, `@types/react`, `@types/react-dom` | 24.19.2, 19.3.1, 19.3.0 | |
+| End-to-end smoke set | Playwright (`@playwright/test`) | 1.65.1 | Chromium only; tests in `tests/e2e/*.spec.ts` |
 | CI | GitHub Actions | `actions/checkout` v7.0.1, `actions/setup-node` v7.1.0 | Pinned to commit SHAs in `.github/workflows/ci.yml` |
-
-### Added by later cards
-
-The spec chooses these tools. Their versions are pinned by the card
-that adds them.
-
-| Area | Tool | Card |
-|------|------|------|
-| End-to-end smoke set | Playwright | WF3 |
 
 ## Code structure
 
@@ -220,6 +212,7 @@ Run the same checks as CI before opening a pull request:
 | `npm run build` | Static export to `out/`; CI also checks that `out/index.html` exists | `build` |
 | `npm run check:contracts` | Regenerates the client and messages from the pinned contracts version and fails when they differ from the committed files | `check-contracts` |
 | `npm run check:eol` | Fails when the tree has any changed file, or any text file has a CRLF or mixed ending | `line-endings (windows-latest)`, `line-endings (macos-latest)` |
+| `npm run test:e2e` | The Playwright smoke set against `out/` (served by `npm run serve:static`, `/join/*` rewritten to the join page as on Render) and the stack of `compose.yaml`; needs `npm run build`, `docker compose up --wait`, and `E2E_RELEASE_VERSION` | `e2e-smoke` (not yet required) |
 
 - Each check owns one kind of problem. `next build` skips type checking
   and does not lint, so a type error fails only `typecheck`, and a lint
@@ -229,15 +222,21 @@ Run the same checks as CI before opening a pull request:
   all seven checks above, and the flow checks, must pass.
 - The flow checks are `flow / failing-first`, `flow / test-lock` and
   `gate / risk-gate` (the risk gate needs the `human-approved` label for
-  a High change). A later card adds the end-to-end smoke set.
+  a High change).
+- `e2e-smoke` builds the site, starts `compose.yaml` (the backend image
+  of the pinned release, `ghcr.io/huynguyennang-agilityio/tripmate-backend:v0.2.0`),
+  runs the smoke set, then stops the API and checks that the smoke test
+  fails (WF3-2). Locally: `npx playwright install chromium` once, then
+  `npm run build`, `docker compose up --wait`, and
+  `E2E_RELEASE_VERSION=v0.2.0 npm run test:e2e`.
 
 ## Environments
 
 | Environment | Where | API |
 |-------------|-------|-----|
-| Local | `npm run dev` on `localhost:3000` | The local stack in Docker (`docker compose up` in `tripmate-backend`), or mock mode with `NEXT_PUBLIC_API_MODE=mock` |
-| CI | GitHub Actions | Mock mode for screen tests (MSW server in `src/mocks/vitest.setup.ts`); the local stack in Docker for the smoke set (from WF3) |
-| Production | A Render static site that serves the join page for every `/join/*` path (from WF3) | The production API |
+| Local | `npm run dev` on `localhost:3000` | The local stack in Docker (`docker compose up --wait` here, with the pinned backend image), or mock mode with `NEXT_PUBLIC_API_MODE=mock` |
+| CI | GitHub Actions | Mock mode for screen tests (MSW server in `src/mocks/vitest.setup.ts`); the stack of `compose.yaml` for the smoke set (`e2e-smoke`) |
+| Production | A Render static site, declared in `tripmate-backend`'s `render.yaml`, that serves the join page for every `/join/*` path | The production API |
 
 A staging environment is added before the beta. Environment settings
 are public `NEXT_PUBLIC_*` values only. Never commit a `.env` file.

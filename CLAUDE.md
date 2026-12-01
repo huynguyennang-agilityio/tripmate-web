@@ -94,6 +94,8 @@ through a planning pull request and the product owner's approval.
 | `npm run build` | Static export to `out/`. Fails when `NEXT_PUBLIC_API_MODE=mock` is set: a production build never has mock mode, MSW, or `mockServiceWorker.js` | `build` |
 | `npm run generate:contracts` | Rewrites `src/api/generated/` (Orval: client, TanStack Query hooks, MSW handlers) and `src/messages/{en,vi}.json` (next-intl) from the pinned contracts version | -- |
 | `npm run check:contracts` | Regenerates both into a temporary folder and fails when they differ from the committed files; offline once `npm ci` has run | `check-contracts` |
+| `npm run test:e2e` | The Playwright smoke set (`tests/e2e/`) against `out/` and the stack of `compose.yaml` (`docker compose up --wait`); needs `npm run build` and `E2E_RELEASE_VERSION` | `e2e-smoke` |
+| `npm run serve:static` | Serves `out/` on `localhost:3000` the way the production static site does (`/join/*` is the join page) | -- |
 | `npm run check:eol` | Fails when `git status --porcelain` shows any file, or `git ls-files --eol` shows a text file with a CRLF or mixed ending in the index or the working tree | `line-endings (windows-latest)`, `line-endings (macos-latest)` |
 
 The pinned contracts version is the npm git dependency
@@ -127,6 +129,14 @@ the hook only catches problems before the push.
 `main`. The checks required on `main` are `lint`, `typecheck`, `test`,
 `build`, `check-contracts`, `line-endings (windows-latest)` and
 `line-endings (macos-latest)`.
+
+`e2e-smoke` (WF3) runs the Playwright smoke set (`tests/e2e/*.spec.ts`,
+which Vitest's pattern and the flow checks leave out) against `out/`,
+served by `scripts/serve-static.mjs` as the production static site serves
+it, and the stack of `compose.yaml`, then stops the API and checks that the
+smoke test fails. `compose.yaml` pins the backend release by its image tag;
+moving it is a normal pull request. The production static site, with its
+`/join/*` rewrite, is declared in `tripmate-backend`'s `render.yaml`.
 
 ## Flow checks
 
@@ -195,7 +205,8 @@ tripmate-web/
 │   └── diff-review-agent.md
 ├── .github/workflows/     ci.yml, flow.yml, risk-gate.yml; risk-paths.toml
 ├── scripts/               Node scripts shared by CI and every machine
-│                          (check-contracts, generate-contracts, check-line-endings)
+│                          (check-contracts, generate-contracts, check-line-endings,
+│                          serve-static for the smoke set)
 ├── src/app/               Next.js App Router pages and layouts, providers.tsx
 ├── src/api/               client.ts (apiFetch, headers), mode.ts, generated/ (Orval)
 ├── src/mocks/             MSW: handlers, browser worker, Vitest setup file
@@ -203,7 +214,10 @@ tripmate-web/
 ├── src/i18n/              typed messages
 ├── tasks/                 <epic>.md task files (planning pull requests
 │                          only) and <epic>-notes/<card>.md notes files
-├── tests/                 Vitest tests, mirroring src/ (tests/app/...)
+├── tests/                 Vitest tests, mirroring src/ (tests/app/...);
+│                          tests/e2e/*.spec.ts: the Playwright smoke set
+├── compose.yaml           the local stack, pinned backend image
+├── playwright.config.ts   the smoke set: out/ served by scripts/serve-static.mjs
 ├── next.config.ts         output: 'export'; refuses a mock production build
 ├── orval.config.mjs       Orval generation from the pinned contract
 ├── eslint.config.mjs
