@@ -224,11 +224,11 @@ Run the same checks as CI before opening a pull request:
   `gate / risk-gate` (the risk gate needs the `human-approved` label for
   a High change).
 - `e2e-smoke` builds the site, starts `compose.yaml` (the backend image
-  of the pinned release, `ghcr.io/huynguyennang-agilityio/tripmate-backend:v0.1.0`),
+  of the pinned release, `ghcr.io/huynguyennang-agilityio/tripmate-backend:v0.2.0`),
   runs the smoke set, then stops the API and checks that the smoke test
   fails (WF3-2). Locally: `npx playwright install chromium` once, then
   `npm run build`, `docker compose up --wait`, and
-  `E2E_RELEASE_VERSION=v0.1.0 npm run test:e2e`.
+  `E2E_RELEASE_VERSION=v0.2.0 npm run test:e2e`.
 
 ## Environments
 

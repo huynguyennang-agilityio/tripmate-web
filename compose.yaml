@@ -15,10 +15,14 @@
 name: tripmate-web-stack
 
 x-backend: &backend
-  image: ghcr.io/huynguyennang-agilityio/tripmate-backend:v0.1.0
+  image: ghcr.io/huynguyennang-agilityio/tripmate-backend:v0.2.0
   environment: &backend-environment
     DATABASE_URL: postgresql+asyncpg://tripmate@postgres:5432/tripmate
     REDIS_URL: redis://redis:6379/0
+    # The Web origin of `npm run dev`, `npm run serve:static` and the smoke set:
+    # the browser sends a preflight for `X-Device-Id`, which the API answers
+    # only for an allowed origin (backend v0.2.0, card F18).
+    CORS_ORIGINS: http://localhost:3000
 
 services:
   postgres:
