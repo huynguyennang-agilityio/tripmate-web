@@ -3,11 +3,11 @@ name: CI
 # EPIC-11 spec, section 2.9: every pull request runs ESLint, TypeScript,
 # Vitest, the static build, and the generated client and messages against the
 # pinned contracts version. The job names below are the check names
-# marked required on `main`; do not rename them without changing the rule.
+# marked required on `develop` and `main`; do not rename them without changing the rule.
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [develop, main]
 
 # Actions are pinned to a full commit SHA (the release tag is in the
 # comment) so the code these required checks run cannot change without a
