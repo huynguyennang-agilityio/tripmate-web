@@ -6,7 +6,7 @@
 **Machine:** Windows\
 **Spec:** [EPIC-11 spec](https://github.com/huynguyennang-agilityio/tripmate-docs/blob/main/docs/specs/epic-11/spec.md)\
 **Status:** Proposed\
-**Version:** 1.0
+**Version:** 1.1
 
 The tasks of EPIC-11 in this repository, in the order they start. Each task holds everything its Trello card will say ([development-flow.md](https://github.com/huynguyennang-agilityio/tripmate-docs/blob/main/docs/development-flow.md), section 1). The behaviour, the design, the order of the cards across repositories, and the checkpoints are in the spec, section 6.
 
@@ -15,7 +15,7 @@ Test case levels are the letters of [test-strategy.md](https://github.com/huyngu
 | Task | Title | Size | Risk | Depends on | Wave |
 |------|-------|------|------|------------|------|
 | [WF1](#wf1) | Web skeleton and CI | S | High | -- | 1 |
-| [WF2](#wf2) | Web API client and mock mode | M | High | WF1, CT2 | 3 |
+| [WF2](#wf2) | Web API client and mock mode | M | High | WF1, CT2, F18 | 3 |
 | [WF3](#wf3) | Web smoke set and production site | S | High | WF2, F11 | 5 |
 
 ## WF1
@@ -76,7 +76,7 @@ Next.js static export, TypeScript strict, ESLint, Vitest with Testing Library; t
 | Machine | Windows, wave 3 |
 | Size | M |
 | Risk | High: it adds the generated client and the flow checks |
-| Depends on | WF1, CT2 |
+| Depends on | WF1, CT2, F18 (only the WF2-2 check: dev must allow `http://localhost:3000`) |
 | Requirements | Cross-client API contract tests |
 | Spec sections | 2.11, 2.9, 2.12 |
 
@@ -102,7 +102,7 @@ Next.js static export, TypeScript strict, ESLint, Vitest with Testing Library; t
 | Case | Kind | Given | Expected | Level |
 |------|------|-------|----------|-------|
 | WF2-1 | Main | Mock mode on | The test screen shows the example of `GET /v1/health` from the pinned contract | S |
-| WF2-2 | Main | Mock mode off, the local stack up | The test screen shows the real answer | M |
+| WF2-2 | Main | Mock mode off, the API base address set to dev | The test screen shows the real answer from dev | M |
 | WF2-3 | Main | Any request | It carries `X-Device-Id`, the same value after a reload | U |
 | WF2-4 | Main | A create request that is retried | Both attempts carry the same `Idempotency-Key` | U |
 | WF2-5 | Edge | The same action done a second time by the user | A new key | U |
@@ -114,7 +114,7 @@ Next.js static export, TypeScript strict, ESLint, Vitest with Testing Library; t
 
 **Manual checks**
 
-- [ ] WF2-2: Mock mode off, the local stack up → The test screen shows the real answer
+- [ ] WF2-2: Mock mode off, the API base address set to dev → The test screen shows the real answer from dev
 - [ ] Checkpoint: Together with CT2 and the other client: a stub route becomes a draft tag, and the test screen on Web and on Mobile shows its example in mock mode. EPIC-01 can start with B0.
 
 ## WF3
@@ -164,3 +164,4 @@ Playwright runs in CI against the stack of 2.8; the production static site on Re
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0 | 2026-11-25 | First version: the 3 tasks of EPIC-11 in this repository, moved from the EPIC-11 spec, sections 6 and 7, with scope, what each leaves out, the reason for its risk level, and its manual checks. The skeleton tasks write four agent roles, as development-flow.md now says. |
+| 1.1 | 2026-12-01 | WF2-2 checks against dev instead of the local stack, since the Windows machine runs no backend (EPIC-11 spec 3.13); WF2 also depends on F18, which lets dev accept calls from `http://localhost:3000`. |
